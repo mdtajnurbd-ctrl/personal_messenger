@@ -87,6 +87,18 @@ main{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(
 .btn.out{color:var(--danger)}
 .close{display:none;align-self:flex-end;margin:10px 12px 0}
 
+/* tabs footer */
+#tabs{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);padding:8px 2px max(8px,env(safe-area-inset-bottom));background:var(--panel)}
+#tabs button{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--mute);min-width:0}
+#tabs button[aria-selected=true]{color:var(--ink)}
+.pill{position:relative;width:56px;height:32px;border-radius:16px;display:grid;place-items:center}
+#tabs button[aria-selected=true] .pill{background:color-mix(in srgb,var(--blue) 18%,transparent);color:var(--blue)}
+.pill svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.bdg{position:absolute;top:-6px;right:0;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#1fb86b;color:#fff;font-size:11px;display:grid;place-items:center}
+.gdot{position:absolute;top:-2px;right:6px;width:11px;height:11px;border-radius:50%;background:#1fb86b;border:2px solid var(--panel)}
+.upf{display:flex;gap:8px;align-items:center;padding:4px 12px 12px}
+.upf .btn{width:auto;margin:0;padding:11px 16px}
+.row.up small{white-space:normal}
 /* calls */
 #call{position:fixed;inset:0;z-index:20;background:#0b0f1a;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:max(40px,env(safe-area-inset-top)) 20px max(28px,env(safe-area-inset-bottom))}
 #call video{position:absolute;object-fit:cover;background:#000}
@@ -148,10 +160,11 @@ main{display:flex;flex-direction:column;min-width:0;min-height:0;background:var(
  <aside>
   <div class="top">
    <button id="meBtn" aria-label="My profile"></button>
-   <h2>Chats</h2>
+   <h2 id="ttl">Chats</h2>
   </div>
   <input id="q" class="inp search" placeholder="Search people" aria-label="Search people">
   <div id="list"></div>
+  <nav id="tabs" aria-label="Sections"></nav>
  </aside>
 
  <main>
@@ -269,7 +282,7 @@ function start(){
  $('#auth').classList.add('hide');$('#app').classList.remove('hide');
  $('#f').reset();setMode('login');
  const b=$('#meBtn');b.replaceChildren(av(users()[me],40));
- peer=null;renderAll();showChat();
+ peer=null;tab='chats';renderAll();showChat();
 }
 function stop(){
  $('#app').classList.add('hide');$('#auth').classList.remove('hide');
@@ -278,7 +291,7 @@ function stop(){
 function convo(a,b){return msgs().filter(m=>(m.from===a&&m.to===b)||(m.from===b&&m.to===a))}
 function renderAll(){if(!me)return;renderList();if(peer)renderMsgs();if(viewing)renderProfile(viewing)}
 
-function renderList(){
+function renderChats(){
  const q=$('#q').value.trim().toLowerCase(),sn=seen(),L=$('#list');L.replaceChildren();
  const people=[BOT,...Object.values(users()).filter(u=>u.user!==me)]
   .filter(u=>!q||u.name.toLowerCase().includes(q)||u.user.includes(q))
@@ -298,6 +311,92 @@ function renderList(){
   L.append(r);
  }
 }
+/* ---------- tabs ---------- */
+let tab='chats';
+const DAY=864e5;
+const TABS=[
+ ['chats','Chats','<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12h5"/>'],
+ ['updates','Updates','<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/>'],
+ ['communities','Communities','<circle cx="12" cy="8" r="3"/><circle cx="4.5" cy="10" r="2"/><circle cx="19.5" cy="10" r="2"/><path d="M6 20c0-3.5 2.7-5.5 6-5.5s6 2 6 5.5z"/>'],
+ ['calls','Calls','<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>']
+];
+const nav=$('#tabs');
+TABS.forEach(([id,label,path])=>{
+ const b=el('button');b.dataset.t=id;
+ b.innerHTML='<span class="pill"><svg viewBox="0 0 24 24" aria-hidden="true">'+path+'</svg></span>'+label;
+ b.onclick=()=>{tab=id;renderList()};
+ nav.append(b);
+});
+const ups=()=>LS.get('mm_updates',[]).filter(x=>Date.now()-x.t<DAY);
+function counts(){
+ const sn=seen();let n=0;
+ for(const u of [BOT,...Object.values(users())]){
+  if(u.user===me)continue;
+  const c=convo(me,u.user),l=c[c.length-1];
+  if(l&&l.from!==me&&l.t>(sn[u.user]||0)&&peer!==u.user)n++;
+ }
+ const us=LS.get('mm_useen_'+me,0);
+ return{n,dot:tab!=='updates'&&ups().some(x=>x.user!==me&&x.t>us)};
+}
+function renderNav(){
+ const {n,dot}=counts();
+ nav.querySelectorAll('button').forEach(b=>{
+  const id=b.dataset.t,pill=b.querySelector('.pill');
+  b.setAttribute('aria-selected',id===tab);
+  pill.querySelectorAll('.bdg,.gdot').forEach(x=>x.remove());
+  if(id==='chats'&&n)pill.append(el('span','bdg',n>99?'99+':String(n)));
+  if(id==='updates'&&dot)pill.append(el('span','gdot'));
+ });
+}
+function renderList(){
+ renderNav();
+ $('#ttl').textContent=TABS.find(t=>t[0]===tab)[1];
+ $('#q').classList.toggle('hide',tab!=='chats');
+ const L=$('#list');
+ if(tab==='chats')renderChats();
+ else if(tab==='updates')renderUpdates(L);
+ else if(tab==='calls')renderCalls(L);
+ else{L.replaceChildren(el('div','empty','Communities are not available yet. Use Chats to message people one-to-one.'))}
+}
+function renderUpdates(L){
+ const old=$('#upIn'),val=old?old.value:'',foc=old&&document.activeElement===old;
+ L.replaceChildren();
+ LS.set('mm_useen_'+me,Date.now());
+ const f=el('form','upf'),i=el('input','inp'),b=el('button','btn main','Post');
+ i.id='upIn';i.maxLength=140;i.placeholder='Share an update';i.value=val;i.setAttribute('aria-label','Share an update');
+ f.append(av(users()[me],40),i,b);
+ f.onsubmit=e=>{
+  e.preventDefault();const t=i.value.trim();if(!t)return;
+  const a=LS.get('mm_updates',[]);a.push({id:String(Date.now()),user:me,text:t,t:Date.now()});
+  LS.set('mm_updates',a);i.value='';renderList();
+ };
+ L.append(f);if(foc)i.focus();
+ const list=ups().sort((a,b)=>b.t-a.t);
+ if(!list.length)L.append(el('div','empty','No updates in the last 24 hours. Post one above.'));
+ for(const x of list){
+  const u=find(x.user);if(!u)continue;
+  const r=el('div','row up'),t=el('div','t');
+  t.append(el('b','',x.user===me?'My update':u.name),el('small','',x.text));
+  r.append(av(u,48),t,el('small','',fmt(x.t)));L.append(r);
+ }
+}
+function renderCalls(L){
+ L.replaceChildren();
+ const re=/^(📞|🎥) (Voice|Video) call · (.*)$/;
+ const rows=msgs().filter(m=>(m.from===me||m.to===me)&&re.test(m.text)).sort((a,b)=>b.t-a.t).slice(0,50);
+ if(!rows.length){L.append(el('div','empty','No calls yet. Open a chat and tap 📞 or 🎥 to start one.'));return}
+ for(const m of rows){
+  const [,,type,res]=m.text.match(re),out=m.from===me,uid=out?m.to:m.from,u=find(uid);
+  if(!u)continue;
+  const missed=res==='missed',r=el('button','row'),t=el('div','t'),b=el('b','',u.name);
+  if(missed&&!out)b.style.color='var(--danger)';
+  t.append(b,el('small','',(out?'↗ ':'↙ ')+type+' · '+(missed?(out?'No answer':'Missed'):res)));
+  r.append(av(u,48),t,el('small','',fmt(m.t)));
+  r.onclick=()=>{open(uid);startCall(type==='Video')};
+  L.append(r);
+ }
+}
+
 function open(u){
  peer=u;const s=seen();s[u]=Date.now();LS.set('mm_seen_'+me,s);
  viewing=u;showChat();renderAll();
@@ -389,7 +488,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')$('#profile').classL
 
 /* messages from another tab show up live */
 addEventListener('storage',e=>{
- if(me&&(e.key==='mm_msgs'||e.key==='mm_users'))renderAll();
+ if(me&&(e.key==='mm_msgs'||e.key==='mm_users'||e.key==='mm_updates'))renderAll();
 });
 
 /* ---------- calls (WebRTC) ---------- */
