@@ -700,7 +700,7 @@ function onG({credential}){
 if(GOOGLE_CLIENT_ID){
  $('#gFake').classList.add('hide');
  const g=document.createElement('script');g.src='https://accounts.google.com/gsi/client';g.async=true;
- g.onload=()=>{google.accounts.id.initialize({client_id:113026764200698385996,callback:onG});google.accounts.id.renderButton($('#gbtn'),{theme:'outline',size:'large',text:'continue_with',width:320})};
+ g.onload=()=>{google.accounts.id.initialize({client_id:538177011341-ti6ef7jopmt7v3l7l44f63m9rkioek11.apps.googleusercontent.com,callback:onG});google.accounts.id.renderButton($('#gbtn'),{theme:'outline',size:'large',text:'continue_with',width:320})};
  document.head.append(g);
 }
 $('#gFake').onclick=()=>{$('#err').textContent='Gmail login needs a Google Client ID. Add it to GOOGLE_CLIENT_ID in index.html.'};
