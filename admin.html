@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>My Messenger – Admin</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🛡️</text></svg>">
+<style>
+:root{--bg:#f2f4fa;--panel:#fff;--ink:#1c2230;--mute:#6b7285;--line:#e4e7f0;--field:#f2f4fa;--blue:#0a7cff;--danger:#d93a45;--ok:#12a37f;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#10131c;--panel:#181c28;--ink:#eceef6;--mute:#8d94aa;--line:#272c3b;--field:#222736;color-scheme:dark}}
+*{box-sizing:border-box;margin:0}
+body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:14.5px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border:0}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.hide{display:none!important}
+.inp{padding:10px 12px;border-radius:10px;border:1.5px solid transparent;background:var(--field);width:100%}
+.inp:focus{border-color:var(--blue);outline:0}
+.btn{padding:8px 13px;border-radius:9px;background:var(--field);font-weight:600}
+.btn.main{background:var(--blue);color:#fff}
+.btn.out{color:var(--danger)}
+.btn:disabled{opacity:.5}
+/* login */
+#gate{min-height:100vh;display:grid;place-items:center;padding:20px}
+.card{background:var(--panel);border-radius:18px;padding:26px;width:100%;max-width:380px;box-shadow:0 12px 40px rgba(20,30,60,.12)}
+.card h1{font-size:22px;margin-bottom:4px}.card p{color:var(--mute);margin-bottom:12px}
+.card label{display:block;font-weight:600;font-size:13px;margin:12px 0 6px}
+.err{color:var(--danger);min-height:20px;margin-top:10px;font-size:13.5px}
+.card .btn.main{width:100%;margin-top:6px;padding:12px}
+/* dashboard */
+header{display:flex;align-items:center;gap:12px;padding:12px 20px;background:var(--panel);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+header h1{font-size:18px;flex:1}
+header a{color:var(--blue);text-decoration:none;font-weight:600}
+nav{display:flex;gap:6px;padding:12px 20px 0;overflow-x:auto}
+nav button{padding:9px 14px;border-radius:999px;background:var(--panel);font-weight:600;color:var(--mute);white-space:nowrap}
+nav button[aria-selected=true]{background:var(--blue);color:#fff}
+main{padding:16px 20px 40px;max-width:1100px;margin:0 auto}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.stat{background:var(--panel);border-radius:14px;padding:16px}
+.stat b{display:block;font-size:28px}.stat small{color:var(--mute)}
+.bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;align-items:center}
+.bar .inp{max-width:320px}
+.box{background:var(--panel);border-radius:14px;overflow:auto}
+table{width:100%;border-collapse:collapse;min-width:640px}
+th,td{padding:10px 14px;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:12.5px;color:var(--mute);font-weight:600}
+tr:last-child td{border-bottom:0}
+.who{display:flex;align-items:center;gap:10px}
+.av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:13px;flex:none;background-size:cover;background-position:center}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.tag{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600;background:var(--field)}
+.tag.ok{color:var(--ok)}.tag.bad{color:var(--danger)}
+.empty{padding:28px;text-align:center;color:var(--mute)}
+.sec{margin:22px 0 10px;font-size:15px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.trunc{max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#toast{position:fixed;left:50%;bottom:24px;translate:-50% 0;background:var(--ink);color:var(--panel);padding:10px 18px;border-radius:999px;z-index:10}
+#okm{position:fixed;inset:0;z-index:40;background:rgba(10,14,25,.6);display:grid;place-items:center;padding:20px}
+.okc{background:var(--panel);border-radius:20px;padding:26px 24px 20px;max-width:340px;width:100%;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.okc .oki{font-size:40px}.okc .okt{font-weight:700;font-size:18px;margin:8px 0 4px}.okc p{color:var(--mute);margin-bottom:16px;overflow-wrap:anywhere}
+.okc .btn{width:100%}
+.thread{display:flex;gap:10px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);cursor:pointer;width:100%;background:none;text-align:left}
+.thread:hover,.thread[aria-current=true]{background:var(--field)}
+.thread .t{flex:1;min-width:0}.thread small{display:block;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.conv{display:flex;flex-direction:column;gap:6px;padding:14px;max-height:360px;overflow:auto}
+.bub{max-width:75%;padding:8px 12px;border-radius:16px;background:var(--field);overflow-wrap:anywhere;white-space:pre-wrap}
+.bub.sup{align-self:flex-end;background:var(--blue);color:#fff}
+.bub small{display:block;opacity:.65;font-size:11px;margin-top:2px}
+.bar form,form.bar{width:100%}
+</style>
+</head>
+<body>
+
+<section id="gate">
+ <form class="card" id="lf">
+  <h1>Admin dashboard</h1>
+  <p>Sign in with an admin account.</p>
+  <label for="u">Username</label><input id="u" class="inp" autocomplete="username" autocapitalize="none">
+  <label for="p">Password</label><input id="p" class="inp" type="password" autocomplete="current-password">
+  <div class="err" id="err" role="alert"></div>
+  <button class="btn main">Sign in</button>
+ </form>
+</section>
+
+<div id="dash" class="hide">
+ <header><h1>🛡️ My Messenger · Admin</h1><span id="who"></span><a href="index.html">Open app</a><button class="btn" id="out">Sign out</button></header>
+ <nav id="nav" aria-label="Sections"></nav>
+ <main id="main"></main>
+</div>
+<div id="toast" class="hide" role="status"></div>
+<div id="okm" class="hide" role="alertdialog" aria-modal="true" aria-labelledby="okT"><div class="okc"><div class="oki" id="okI">✅</div><div class="okt" id="okT"></div><p id="okP"></p><button class="btn main" id="okB">OK</button></div></div>
+<input type="file" id="imp" accept="application/json" hidden>
+
+<script>
+const ADMINS=['admin']; // must match the ADMINS list in index.html
+const $=s=>document.querySelector(s);
+const LS={get:(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch{return d}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{toast('Storage is full.');return false}}};
+const users=()=>LS.get('mm_users',{}),msgs=()=>LS.get('mm_msgs',[]),rels=()=>LS.get('mm_friends',[]),ups=()=>LS.get('mm_updates',[]),anns=()=>LS.get('mm_ann',[]),cfg=()=>LS.get('mm_cfg',{signups:true});
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const nm=u=>users()[u]?.name||(u==='echo'?'Echo Bot':u==='support'?'App Support':u);
+const when=t=>new Date(t).toLocaleString([],{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+const txt=m=>m.deleted?'(deleted)':(m.text||(m.file?'📎 '+m.file.name:''));
+let admin=sessionStorage.getItem('mm_admin'),tab='overview',filter='';
+function toast(t){const x=$('#toast');x.textContent=t;x.classList.remove('hide');clearTimeout(toast.t);toast.t=setTimeout(()=>x.classList.add('hide'),3000)}
+async function hash(s){
+ if(!(window.crypto&&crypto.subtle))return btoa(unescape(encodeURIComponent(s)));
+ const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));
+ return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+}
+function av(u){
+ const d=el('div','av',(u.name||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase());
+ d.style.background=u.color||'#6b7285';
+ if(/^(data:image|https:)/.test(u.photo||'')){d.textContent='';d.style.backgroundImage='url("'+u.photo+'")'}
+ return d;
+}
+/* sign in */
+$('#lf').onsubmit=async e=>{
+ e.preventDefault();const u=$('#u').value.trim().toLowerCase(),p=$('#p').value,all=users(),err=m=>{$('#err').textContent=m};
+ if(!Object.keys(all).some(k=>ADMINS.includes(k)))return err('No admin account yet. Open the app and sign up with the username "admin" first.');
+ if(!ADMINS.includes(u)||!all[u]||all[u].h!==await hash(p))return err('Username or password is incorrect, or this is not an admin account.');
+ admin=u;sessionStorage.setItem('mm_admin',u);show();
+};
+$('#out').onclick=()=>{sessionStorage.removeItem('mm_admin');admin=null;show()};
+function show(){
+ const ok=admin&&users()[admin]&&ADMINS.includes(admin);
+ $('#gate').classList.toggle('hide',!!ok);$('#dash').classList.toggle('hide',!ok);
+ if(ok){$('#who').textContent=users()[admin].name;draw()}
+}
+const TABS=[['overview','Overview'],['approvals','Approvals'],['users','Users'],['support','Support'],['messages','Messages'],['friends','Friends'],['updates','Posts'],['announce','Notifications'],['settings','Settings']];
+$('#nav').append(...TABS.map(([id,l])=>{const b=el('button','',l);b.dataset.t=id;b.onclick=()=>{tab=id;filter='';draw()};return b}));
+function draw(){
+ const cnt={approvals:pend().length,support:supUnread()};
+ document.querySelectorAll('#nav button').forEach(b=>{const t=TABS.find(x=>x[0]===b.dataset.t);b.textContent=t[1]+(cnt[b.dataset.t]?' ('+cnt[b.dataset.t]+')':'');b.setAttribute('aria-selected',b.dataset.t===tab)});
+ const M=$('#main');M.replaceChildren();
+ ({overview,approvals,users:usersTab,support:supportTab,messages:msgsTab,friends:friendsTab,updates:updatesTab,announce,settings})[tab](M);
+}
+const B=(t,f,c)=>{const b=el('button','btn '+(c||''),t);b.type='button';b.onclick=f;return b};
+function search(M,ph,draw2){
+ const bar=el('div','bar'),i=el('input','inp');i.placeholder=ph;i.value=filter;i.setAttribute('aria-label',ph);
+ i.oninput=()=>{filter=i.value.toLowerCase();draw2()};bar.append(i);M.append(bar);return bar;
+}
+function table(heads,rows,emptyMsg){
+ const box=el('div','box');
+ if(!rows.length){box.append(el('div','empty',emptyMsg));return box}
+ const t=el('table'),h=el('tr');heads.forEach(x=>h.append(el('th','',x)));t.append(h);
+ rows.forEach(r=>{const tr=el('tr');r.forEach(c=>{const td=el('td');if(c instanceof Node)td.append(c);else td.textContent=c;tr.append(td)});t.append(tr)});
+ box.append(t);return box;
+}
+function delUser(u){
+ const all=users();delete all[u];LS.set('mm_users',all);
+ LS.set('mm_msgs',msgs().filter(m=>m.from!==u&&m.to!==u));
+ LS.set('mm_friends',rels().filter(r=>r.from!==u&&r.to!==u));
+ LS.set('mm_updates',ups().filter(x=>x.user!==u).map(x=>({...x,comments:(x.comments||[]).filter(c=>c.user!==u)})));
+ ['mm_seen_','mm_bg_','mm_useen_','mm_annseen_'].forEach(p=>localStorage.removeItem(p+u));
+}
+/* sections */
+const okq=[];
+function okBox(t,p,i='✅'){okq.push([t,p,i]);if($('#okm').classList.contains('hide'))okNext()}
+function okNext(){
+ const x=okq.shift(),m=$('#okm');
+ if(!x){m.classList.add('hide');return}
+ $('#okI').textContent=x[2];$('#okT').textContent=x[0];$('#okP').textContent=x[1];m.classList.remove('hide');$('#okB').focus();
+}
+$('#okB').onclick=okNext;
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#okm').classList.contains('hide'))okNext()});
+const pend=()=>Object.values(users()).filter(u=>u.pending);
+const supMsgs=u=>msgs().filter(m=>(m.from===u&&m.to==='support')||(m.from==='support'&&m.to===u));
+const supIds=()=>[...new Set(msgs().filter(m=>m.to==='support').map(m=>m.from))].filter(u=>users()[u]);
+const supSeen=()=>LS.get('mm_supseen',{});
+const supUnread=()=>supIds().filter(u=>{const l=supMsgs(u).slice(-1)[0];return l&&l.from===u&&l.t>(supSeen()[u]||0)}).length;
+let supOpen=null;
+function snap(title,sub,items,file){
+ const W=760,P=24,LH=22,c=document.createElement('canvas'),x=c.getContext('2d');
+ x.font='15px system-ui,sans-serif';
+ const wrap=(t,mw)=>{const out=[];for(const para of String(t).split('\n')){let line='';for(const w of para.split(' ')){const tr=line?line+' '+w:w;if(x.measureText(tr).width>mw&&line){out.push(line);line=w}else line=tr}out.push(line)}return out};
+ const rows=items.map(i=>({i,l:wrap(i.text||'',W-2*P-20)}));
+ c.width=W;c.height=Math.max(220,64+2*P+rows.reduce((s,r)=>s+r.l.length*LH+30,0));
+ x.fillStyle='#fff';x.fillRect(0,0,W,c.height);x.fillStyle='#0a7cff';x.fillRect(0,0,W,64);
+ x.fillStyle='#fff';x.font='bold 20px system-ui,sans-serif';x.fillText(title,P,28);x.font='13px system-ui,sans-serif';x.fillText(sub,P,50);
+ let y=64+P;
+ for(const {i,l} of rows){
+  x.font='12px system-ui,sans-serif';x.fillStyle='#6b7285';x.fillText(i.head,P,y);y+=18;
+  x.font='15px system-ui,sans-serif';x.fillStyle=i.mine?'#0a7cff':'#1c2230';
+  for(const s of l){x.fillText(s,P+20,y);y+=LH}y+=10;
+ }
+ c.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=file;a.click()},'image/png');
+}
+function userSnap(u){
+ const ms=msgs().filter(m=>m.from===u.user||m.to===u.user),fr=rels().filter(r=>r.status==='accepted'&&(r.from===u.user||r.to===u.user)).length;
+ const items=[{head:'Profile',text:['Name: '+u.name,'Username: @'+u.user,'Email: '+(u.email||'–'),'Bio: '+(u.bio||'–'),'Joined: '+when(u.created),'Status: '+(u.pending?'Pending approval':u.banned?'Suspended':'Active'),'Friends: '+fr,'Messages: '+ms.length].join('\n')}];
+ ms.slice(-150).forEach(m=>items.push({head:nm(m.from)+' → '+nm(m.to)+' · '+when(m.t),text:txt(m),mine:m.from===u.user}));
+ snap('Profile & messages: '+u.name,'Snapshot by '+nm(admin)+' · '+new Date().toLocaleString(),items,'snapshot-'+u.user+'.png');
+ okBox('Snapshot saved','The profile and messages of '+u.name+' were saved as an image.','📸');
+}
+function wrapUser(u){const w=el('div','who');w.append(av(u),el('span','',u.name));return w}
+function overview(M){
+ const us=Object.values(users()),size=Object.keys(localStorage).filter(k=>k.startsWith('mm_')).reduce((n,k)=>n+(localStorage.getItem(k)||'').length,0);
+ const cm=ups().reduce((n,p)=>n+(p.comments||[]).length,0);
+ const data=[[us.length,'Users'],[pend().length,'Awaiting approval'],[us.filter(u=>u.banned).length,'Suspended'],[msgs().length,'Messages'],[supUnread(),'Support: new'],[rels().filter(r=>r.status==='accepted').length,'Friendships'],[ups().length,'Posts'],[cm,'Comments'],[anns().length,'Notifications sent'],[Math.round(size/1024)+' KB','Storage used']];
+ const g=el('div','stats');
+ data.forEach(([n,l])=>{const c=el('div','stat');c.append(el('b','',String(n)),el('small','',l));g.append(c)});
+ M.append(g,el('h2','sec','Newest users'));
+ M.append(table(['User','Username','Joined'],us.sort((a,b)=>b.created-a.created).slice(0,5).map(u=>[wrapUser(u),'@'+u.user,when(u.created)]),'No users yet.'));
+}
+function approve(u,yes){
+ const x=users();
+ if(yes){delete x[u.user].pending;LS.set('mm_users',x);draw();okBox('Account approved',u.name+' can now log in.')}
+ else if(confirm('Reject and delete the account of '+u.name+'?')){delUser(u.user);draw();okBox('Account rejected',u.name+' was removed.','🚫')}
+}
+function approvals(M){
+ const list=pend(),bar=el('div','bar');
+ if(list.length)bar.append(B('Approve all ('+list.length+')',()=>{const x=users();list.forEach(u=>delete x[u.user].pending);LS.set('mm_users',x);draw();okBox('All approved',list.length+' accounts can now log in.')},'main'));
+ M.append(bar,table(['User','Username','Email','Requested','Actions'],list.map(u=>{
+  const a=el('div','acts');a.append(B('Approve',()=>approve(u,true),'main'),B('Reject',()=>approve(u,false),'out'));
+  return [wrapUser(u),'@'+u.user,u.email||'–',when(u.created),a];
+ }),'No accounts are waiting for approval.'));
+}
+function usersTab(M){
+ search(M,'Search name, username or email',draw);
+ const us=Object.values(users()).filter(u=>!filter||(u.name+u.user+(u.email||'')).toLowerCase().includes(filter));
+ const mc=u=>msgs().filter(m=>m.from===u||m.to===u).length;
+ M.append(table(['User','Username','Email','Joined','Messages','Status','Actions'],us.map(u=>{
+  const a=el('div','acts'),st=el('span','tag'+(u.banned?' bad':u.pending?'':' ok'),u.banned?'Suspended':u.pending?'Pending':'Active');
+  a.append(B('📸 Snapshot',()=>userSnap(u)));
+  if(ADMINS.includes(u.user))a.append(el('span','tag','Admin'));
+  else{
+   if(u.pending)a.append(B('Approve',()=>approve(u,true),'main'));
+   a.append(
+    B(u.banned?'Unsuspend':'Suspend',()=>{const x=users();x[u.user].banned=!x[u.user].banned;LS.set('mm_users',x);draw();okBox('Saved',u.name+(x[u.user].banned?' was suspended.':' was unsuspended.'))}),
+    B('Reset password',async()=>{const p=prompt('New password for '+u.name+' (min 6 characters):');if(p&&p.length>=6){const x=users();x[u.user].h=await hash(p);LS.set('mm_users',x);okBox('Password reset','New password set for '+u.name+'.')}}),
+    B('Delete',()=>{if(confirm('Delete '+u.name+' and all their data?')){delUser(u.user);draw();okBox('User deleted',u.name+' and their data were removed.','🗑️')}},'out'));
+  }
+  return [wrapUser(u),'@'+u.user,u.email||'–',when(u.created),String(mc(u.user)),st,a];
+ }),'No users found.'));
+}
+function supportTab(M){
+ M.append(el('h2','sec','Message every user from App Support'));
+ const f=el('form','bar'),i=el('input','inp'),s=el('button','btn main','Send to all');
+ i.placeholder='Write a message for all users';i.maxLength=500;i.setAttribute('aria-label','Broadcast message');s.type='submit';f.append(i,s);
+ f.onsubmit=e=>{
+  e.preventDefault();const t=i.value.trim();if(!t)return;
+  const to=Object.values(users()).filter(u=>!ADMINS.includes(u.user)&&!u.pending&&!u.banned),a=msgs(),now=Date.now();
+  to.forEach((u,k)=>a.push({id:'s'+now+'_'+k,from:'support',to:u.user,text:t,t:now}));
+  LS.set('mm_msgs',a);draw();okBox('Message sent','Your message was sent to '+to.length+' users from App Support.');
+ };
+ M.append(f,el('h2','sec','Problems reported by users'));
+ const ids=supIds().sort((a,b)=>supMsgs(b).slice(-1)[0].t-supMsgs(a).slice(-1)[0].t),box=el('div','box');
+ if(!ids.length)box.append(el('div','empty','No user has contacted support yet.'));
+ for(const uid of ids){
+  const u=users()[uid],l=supMsgs(uid).slice(-1)[0],isNew=l.from===uid&&l.t>(supSeen()[uid]||0);
+  const b=el('button','thread'),t=el('div','t');b.setAttribute('aria-current',supOpen===uid);
+  t.append(el('b','',u.name+' (@'+u.user+')'),el('small','',(l.from==='support'?'You: ':'')+txt(l)));
+  b.append(av(u),t,isNew?el('span','tag bad','New'):el('small','',when(l.t)));
+  b.onclick=()=>{supOpen=uid;const x=supSeen();x[uid]=Date.now();LS.set('mm_supseen',x);draw()};
+  box.append(b);
+ }
+ M.append(box);
+ if(supOpen&&users()[supOpen]){
+  M.append(el('h2','sec','Conversation with '+users()[supOpen].name));
+  const cv=el('div','box conv');
+  supMsgs(supOpen).forEach(m=>{const b=el('div','bub'+(m.from==='support'?' sup':''),txt(m));b.append(el('small','',when(m.t)));cv.append(b)});
+  const rf=el('form','bar'),ri=el('input','inp'),rb=el('button','btn main','Reply');
+  ri.placeholder='Reply as App Support';ri.maxLength=500;ri.setAttribute('aria-label','Reply');rb.type='submit';rf.append(ri,rb);
+  rf.onsubmit=e=>{e.preventDefault();const t=ri.value.trim();if(!t)return;LS.set('mm_msgs',[...msgs(),{id:'s'+Date.now(),from:'support',to:supOpen,text:t,t:Date.now()}]);const x=supSeen();x[supOpen]=Date.now();LS.set('mm_supseen',x);toast('Reply sent');draw()};
+  M.append(cv,rf);
+  cv.scrollTop=cv.scrollHeight;
+ }
+}
+function msgsTab(M){
+ const bar=search(M,'Search messages or names',draw);
+ bar.append(B('Clear all messages',()=>{if(confirm('Delete every message?')){LS.set('mm_msgs',[]);draw();okBox('Messages cleared','All messages were deleted.','🗑️')}},'out'));
+ const ms=msgs().filter(m=>!filter||(nm(m.from)+nm(m.to)+txt(m)).toLowerCase().includes(filter)).slice(-200).reverse();
+ M.append(table(['From','To','Message','Time',''],ms.map(m=>{
+  const t=el('div','trunc',txt(m));t.title=txt(m);
+  return [nm(m.from),nm(m.to),t,when(m.t),B('Delete',()=>{LS.set('mm_msgs',msgs().filter(x=>x.id!==m.id));draw()},'out')];
+ }),'No messages.'));
+}
+function friendsTab(M){
+ M.append(table(['From','To','Status','Date',''],rels().map(r=>[nm(r.from),nm(r.to),el('span','tag'+(r.status==='accepted'?' ok':''),r.status),when(r.t),B('Remove',()=>{LS.set('mm_friends',rels().filter(x=>!(x.from===r.from&&x.to===r.to)));draw()},'out')]),'No friend requests yet.'));
+}
+function updatesTab(M){
+ const bar=el('div','bar');
+ bar.append(B('Delete all posts',()=>{if(confirm('Delete every post and comment?')){LS.set('mm_updates',[]);draw();okBox('Posts cleared','All posts and comments were deleted.','🗑️')}},'out'));M.append(bar);
+ const list=ups().sort((a,b)=>b.t-a.t);
+ if(!list.length){M.append(el('div','box empty','No posts yet.'));return}
+ for(const x of list){
+  const c=el('div','box'),h=el('div','who'),u=users()[x.user]||{name:x.user},sp=el('span');
+  c.style.cssText='padding:14px;margin-bottom:12px';sp.style.flex='1';
+  h.append(av(u),el('b','',u.name),el('span','tag',when(x.t)),sp,B('Delete post',()=>{if(confirm('Delete this post and its comments?')){LS.set('mm_updates',ups().filter(y=>y.id!==x.id));draw();okBox('Post deleted','The post and its comments were removed.','🗑️')}},'out'));
+  c.append(h);
+  if(x.text){const p=el('p','',x.text);p.style.marginTop='8px';c.append(p)}
+  if(x.photo){const im=el('img');im.src=x.photo;im.alt='Post photo';im.style.cssText='max-width:260px;width:100%;border-radius:10px;margin-top:8px;display:block';c.append(im)}
+  (x.comments||[]).forEach(cm=>{
+   const r=el('div','who'),t=el('div');r.style.marginTop='8px';t.style.flex='1';
+   t.append(el('b','',nm(cm.user)+': '),document.createTextNode(cm.text));
+   r.append(t,el('span','tag',when(cm.t)),B('Delete comment',()=>{const a=ups(),p=a.find(y=>y.id===x.id);p.comments=p.comments.filter(y=>y.id!==cm.id);LS.set('mm_updates',a);draw()},'out'));
+   c.append(r);
+  });
+  M.append(c);
+ }
+}
+function announce(M){
+ const f=el('form','bar'),i=el('input','inp'),s=el('button','btn main','Send notification');
+ i.placeholder='Notification text for every user (shown as a popup)';i.maxLength=200;i.setAttribute('aria-label','Notification');s.type='submit';f.append(i,s);
+ f.onsubmit=e=>{e.preventDefault();const t=i.value.trim();if(!t)return;LS.set('mm_ann',[...anns(),{id:String(Date.now()),text:t,t:Date.now()}]);draw();okBox('Notification sent','Every user will see your notification as a popup.')};
+ M.append(f,table(['Notification','Sent',''],anns().slice().reverse().map(a=>[a.text,when(a.t),B('Delete',()=>{LS.set('mm_ann',anns().filter(x=>x.id!==a.id));draw()},'out')]),'No notifications sent yet.'));
+}
+function settings(M){
+ const c=cfg(),on=c.signups!==false,ap=c.approval!==false,r=el('div','row');
+ M.append(el('h2','sec','Accounts'));
+ r.append(
+  B(on?'New sign-ups: ON (tap to turn off)':'New sign-ups: OFF (tap to turn on)',()=>{LS.set('mm_cfg',{...cfg(),signups:!on});draw();okBox('Setting saved','New sign-ups are now '+(on?'OFF.':'ON.'))},on?'main':''),
+  B(ap?'Admin approval: REQUIRED (tap to turn off)':'Admin approval: NOT required (tap to turn on)',()=>{LS.set('mm_cfg',{...cfg(),approval:!ap});draw();okBox('Setting saved','Admin approval for new accounts is now '+(ap?'NOT required.':'REQUIRED.'))},ap?'main':''));
+ M.append(r,el('h2','sec','Backup'));
+ const b=el('div','row');
+ b.append(B('Download backup',()=>{
+  const o={};Object.keys(localStorage).filter(k=>k.startsWith('mm_')&&k!=='mm_session').forEach(k=>o[k]=localStorage.getItem(k));
+  const a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'}));a.download='my-messenger-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();
+  okBox('Backup saved','The backup file was downloaded.');
+ }),B('Restore backup',()=>$('#imp').click()));
+ M.append(b,el('h2','sec','Danger zone'));
+ const d=el('div','row');
+ d.append(B('Reset entire app',()=>{if(confirm('Erase ALL users, messages and settings in this browser?')){Object.keys(localStorage).filter(k=>k.startsWith('mm_')).forEach(k=>localStorage.removeItem(k));sessionStorage.clear();location.reload()}},'out'));
+ M.append(d);
+}
+$('#imp').onchange=async e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ try{
+  const o=JSON.parse(await f.text());
+  if(!confirm('Replace current data with this backup?'))return;
+  Object.keys(o).filter(k=>k.startsWith('mm_')&&k!=='mm_session').forEach(k=>localStorage.setItem(k,o[k]));
+  okBox('Backup restored','Your data was restored.');show();
+ }catch{toast('That file is not a valid backup.')}
+};
+addEventListener('storage',e=>{if(admin&&e.key&&e.key.startsWith('mm_')&&e.key!=='mm_session')draw()});
+show();
+</script>
+</body>
+</html>
